@@ -115,6 +115,20 @@ async function mudar(nome){
     return clima();
   }catch(e){return 'Receio não ter conseguido procurar a cidade, senhor.'}
 }
+const historico=[];
+async function ia(t){
+  historico.push({role:'user',parts:[{text:t}]});
+  try{
+    const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:historico.slice(-9)})});
+    const d=await r.json();
+    if(!r.ok||!d.texto)throw new Error(d.erro||r.status);
+    historico.push({role:'model',parts:[{text:d.texto}]});
+    return d.texto;
+  }catch(e){
+    historico.pop();
+    return 'Receio que a inteligência não tenha respondido, senhor. Código: '+e.message+'.';
+  }
+}
 function reply(t){
   const voz=t.match(/voz mais (grave|grossa|aguda|fina)/i);
   if(voz){
@@ -138,7 +152,7 @@ function reply(t){
   }
   const cid=t.match(/^\W*(?:minha )?cidade(?: é)?\s+(.+?)[.!?]*$/i);
   if(cid)return mudar(cid[1]);
-  if(/clima|previs[aã]o|\btempo\b/i.test(t))return clima();
+  if(t.split(/\s+/).length<=6&&/clima|previs[aã]o|tempo (hoje|agora)/i.test(t))return clima();
   if(/not[ií]cia/i.test(t)){links();return 'Certamente, senhor. O atalho está na tela.'}
   const s=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const frases=[
@@ -148,17 +162,18 @@ function reply(t){
     [/obrigad|\bvaleu\b/,'Sempre às ordens, senhor.'],
     [/quem e (voce|vc)|quem (voce|vc) e|seu nome/,'Sou o Jarvis, seu assistente pessoal, senhor.'],
     [/quem (te )?(criou|fez voce)/,'A ideia foi sua, senhor. Eu apenas tive a sorte de ser o resultado.'],
-    [/(sabe|pode|consegue) fazer|\bajuda\b/,'Posso informar hora e data, guardar lembretes e informar o clima e mostrar um atalho de notícias, senhor.'],
+    [/(sabe|pode|consegue) fazer|^ajuda\b/,'Posso informar hora e data, guardar lembretes e informar o clima e mostrar um atalho de notícias, senhor.'],
     [/piada/,'Por que o computador foi ao médico? Porque estava com vírus. Prometo ampliar o repertório, senhor.'],
     [/bom trabalho|muito bem|parabens|incrivel/,'O senhor é muito gentil. Devo admitir que eu já suspeitava.'],
     [/\btchau\b|ate (mais|logo|amanha)/,'Até breve, senhor.']
   ];
   const f=frases.find(([r])=>r.test(s));
-  if(f)return f[1];
-  if(/\bhoras?\b/.test(s))return 'São exatamente '+hora()+', senhor.';
-  if(/\b(dia|data)\b/.test(s))return 'Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', senhor.';
-  if(/\b(oi|ola|eae|salve|bom dia|boa tarde|boa noite)\b/.test(s))return 'Às suas ordens, senhor. Como posso ajudá-lo?';
-  return 'Receio que essa função ainda não esteja disponível, senhor. Até os melhores sistemas têm seus limites.';
+  const curta=s.split(/\s+/).length<=5;
+  if(f&&curta)return f[1];
+  if(curta&&/\bhoras?\b/.test(s))return 'São exatamente '+hora()+', senhor.';
+  if(curta&&/\b(dia|data)\b/.test(s))return 'Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', senhor.';
+  if(curta&&/\b(oi|ola|eae|salve|bom dia|boa tarde|boa noite)\b/.test(s))return 'Às suas ordens, senhor. Como posso ajudá-lo?';
+  return ia(t);
 }
 let busy=0;
 function send(t){
