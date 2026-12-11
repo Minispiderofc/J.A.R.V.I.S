@@ -40,7 +40,7 @@ body{background:linear-gradient(color-mix(in srgb,var(--line) 35%,transparent) 1
 canvas{--c:linear-gradient(var(--accent),var(--accent));background:var(--c) left top/22px 2px,var(--c) left top/2px 22px,var(--c) right top/22px 2px,var(--c) right top/2px 22px,var(--c) left bottom/22px 2px,var(--c) left bottom/2px 22px,var(--c) right bottom/22px 2px,var(--c) right bottom/2px 22px;background-repeat:no-repeat}
 h1::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-left:8px;animation:blink 1.6s ease-in-out infinite alternate}
 #boot{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:32px;transition:opacity .6s,visibility .6s}
-#boot.out{opacity:0;visibility:hidden;pointer-events:none}
+#boot.out{opacity:0;visibility:hidden}
 .ring{width:130px;height:130px;fill:none;filter:drop-shadow(0 0 6px var(--accent))}
 .ring circle{stroke:var(--line);stroke-width:6}
 #arc{stroke:var(--accent);stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .7s;transform:rotate(-90deg);transform-origin:center}
@@ -61,6 +61,7 @@ h1::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%
 .diag .led{align-self:center}
 .diag b{font-weight:600;min-width:6.5em}
 .diag small{color:var(--soft);font-size:.82rem;overflow-wrap:anywhere}
+.lib header h1::after{background:#3dff9a;box-shadow:0 0 8px #3dff9a}
 </style>
 </head>
 <body>
@@ -88,52 +89,19 @@ function add(text,who){
     const id=setInterval(()=>{d.textContent=text.slice(0,++n);$('log').scrollTop=1e9;if(n>=text.length)clearInterval(id)},22);
   }
 }
-
-let itens=[];
-let esperando=false;
-let armazenamentoDisponivel=true;
-let erroArmazenamento='';
-
-try{
-  const salvo=localStorage.getItem('lembretes');
-  if(salvo!==null){
-    const dados=JSON.parse(salvo);
-    if(!Array.isArray(dados))throw new Error('Formato de lembretes inválido');
-    itens=dados;
-  }
-}catch(e){
-  armazenamentoDisponivel=false;
-  erroArmazenamento=e.message||'Falha ao carregar';
-  console.error('Erro ao carregar lembretes:',e);
-}
-
-const listar=()=>{
-  if(!armazenamentoDisponivel)return 'Receio não ter conseguido acessar os lembretes armazenados.';
-  return itens.length?'Permita-me recordá-lo: '+itens.join('; ')+'.':'Não há lembretes pendentes. Uma rara tranquilidade.';
-};
-
+Promise.resolve(navigator.storage?.persist?.()).catch(()=>{});
+let itens=[],esperando=false;
+try{itens=JSON.parse(localStorage.getItem('lembretes'))||[]}catch(e){}
+const listar=()=>!itens?'Receio não ter conseguido carregar seus lembretes, senhor.':itens.length?'Permita-me recordá-lo, senhor: '+itens.join('; ')+'.':'Não há lembretes pendentes, senhor. Uma rara tranquilidade.';
 function salvar(novos){
-  try{
-    const dados=JSON.stringify(novos);
-    localStorage.setItem('lembretes',dados);
-    if(localStorage.getItem('lembretes')!==dados)throw new Error('A verificação do armazenamento falhou');
-    itens=novos;
-    armazenamentoDisponivel=true;
-    erroArmazenamento='';
-    return true;
-  }catch(e){
-    erroArmazenamento=e.message||'Falha ao salvar';
-    console.error('Erro ao salvar lembretes:',e);
-    return false;
-  }
+  itens=novos;
+  try{const j=JSON.stringify(novos);localStorage.setItem('lembretes',j);if(localStorage.getItem('lembretes')!==j)throw 0}catch(e){add('Receio que o navegador não esteja guardando os lembretes, senhor.','bot')}
 }
-
 function lembrar(t){
-  if(!armazenamentoDisponivel)return 'Não consegui acessar o armazenamento dos lembretes.';
-  if(!salvar([...itens,t]))return 'Receio que não consegui salvar esse lembrete. Erro: '+erroArmazenamento+'.';
-  return 'Certamente. Lembrete salvo: '+t+'.';
+  if(!itens)return 'Não consigo salvar lembretes agora, senhor.';
+  salvar([...itens,t]);
+  return 'Certamente, senhor. Anotado: '+t+'.';
 }
-
 function links(){
   const d=document.createElement('div');
   d.className='msg bot';
@@ -146,18 +114,18 @@ async function buscar(url){const r=await fetch(url);if(!r.ok)throw 0;return r.js
 async function clima(){
   try{
     const d=await buscar('https://api.open-meteo.com/v1/forecast?latitude='+cidade.latitude+'&longitude='+cidade.longitude+'&current=temperature_2m&daily=temperature_2m_max,precipitation_probability_max&timezone=auto&forecast_days=1');
-    return 'Em '+cidade.name+' faz '+Math.round(d.current.temperature_2m)+' graus agora. Máxima de '+Math.round(d.daily.temperature_2m_max[0])+' graus e '+d.daily.precipitation_probability_max[0]+'% de chance de chuva.';
-  }catch(e){return 'Receio não ter conseguido consultar o clima.'}
+    return 'Em '+cidade.name+' faz '+Math.round(d.current.temperature_2m)+' graus agora, senhor. Máxima de '+Math.round(d.daily.temperature_2m_max[0])+' graus e '+d.daily.precipitation_probability_max[0]+'% de chance de chuva.';
+  }catch(e){return 'Receio não ter conseguido consultar o clima, senhor.'}
 }
 async function mudar(nome){
   try{
     const d=await buscar('https://geocoding-api.open-meteo.com/v1/search?count=10&language=pt&countryCode=BR&name='+encodeURIComponent(nome));
     const c=(d.results||[]).find(c=>c.admin1==='Bahia')||(d.results||[])[0];
-    if(!c)return 'Não encontrei essa cidade.';
+    if(!c)return 'Não encontrei essa cidade, senhor.';
     cidade={name:c.name,latitude:c.latitude,longitude:c.longitude};
     try{localStorage.setItem('cidade',JSON.stringify(cidade))}catch(e){}
     return clima();
-  }catch(e){return 'Receio não ter conseguido procurar a cidade.'}
+  }catch(e){return 'Receio não ter conseguido procurar a cidade, senhor.'}
 }
 const historico=[];
 async function ia(t){
@@ -170,55 +138,83 @@ async function ia(t){
     return d.texto;
   }catch(e){
     historico.pop();
-    return 'Receio que a inteligência não tenha respondido. Código: '+e.message+'.';
+    return 'Receio que a inteligência não tenha respondido, senhor. Código: '+e.message+'.';
   }
 }
+let liberado=false;
+async function liberar(){
+  if(liberado)return 'Já estou em operação plena, senhor.';
+  liberado=true;document.body.classList.add('lib');
+  const d=await rodar();painel(d);
+  const m=await clima();
+  return 'Bem-vindo de volta, senhor. Acesso total liberado. '+resumo(d)+' '+m+' '+listar()+' Timer, calculadora e sorteios agora disponíveis.';
+}
+function extras(n){
+  let m;
+  if(/timer|temporizador|cronometro|\bavis/.test(n)&&(m=n.match(/(\d+)\s*(segundo|minuto|hora)/))){
+    const q=+m[1],u=m[2]+(q>1?'s':''),ms=q*{segundo:1e3,minuto:6e4,hora:36e5}[m[2]];
+    return()=>{setTimeout(()=>aviso('Senhor, os '+q+' '+u+' terminaram.'),ms);return 'Certamente, senhor. Avisarei em '+q+' '+u+'. Mantenha esta página aberta.'};
+  }
+  if(m=n.match(/quanto (?:e|da|fica) (.+)/)){
+    const ex=m[1].replace(/ mais /g,'+').replace(/ menos /g,'-').replace(/ (?:vezes|x) /g,'*').replace(/ dividido por /g,'/').replace(/,/g,'.').replace(/[?!]+$/,'').replace(/\s/g,'');
+    if(/^[\d+\-*/().]+$/.test(ex)&&/\d/.test(ex))return()=>{
+      try{const v=Function('"use strict";return ('+ex+')')();return isFinite(v)?'O resultado é '+(+v.toFixed(6)).toLocaleString('pt-BR')+', senhor.':'Receio que essa conta não seja possível, senhor.'}
+      catch(e){return 'Receio não ter compreendido a conta, senhor.'}
+    };
+  }
+  if(/cara ou coroa|\bmoeda\b/.test(n))return()=>'Deu '+(Math.random()<.5?'cara':'coroa')+', senhor.';
+  if(/\bdado\b/.test(n))return()=>'Deu '+(1+Math.floor(Math.random()*6))+', senhor.';
+  return null;
+}
 function reply(t){
+  const n=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(/acorda\W+crianca\W+papai\W+chegou|papai chegou/.test(n))return liberar();
   const voz=t.match(/voz mais (grave|grossa|aguda|fina)/i);
   if(voz){
     tom=Math.min(1.2,Math.max(.4,(tom??.65)+(/grave|grossa/i.test(voz[1])?-.1:.1)));
     try{localStorage.setItem('tom',tom)}catch(e){}
-    return 'Certamente. Que tal este tom?';
+    return 'Certamente, senhor. Que tal este tom?';
   }
   if(esperando){
     esperando=false;
-    return /^\W*cancelar/i.test(t)?'Como desejar. Cancelado.':lembrar(t);
+    return /^\W*cancelar/i.test(t)?'Como desejar, senhor. Cancelado.':lembrar(t);
   }
   if(/(apagar|apague|limpar|limpe).*lembretes/i.test(t)){
-    if(!armazenamentoDisponivel)return listar();
-    if(!salvar([]))return 'Não consegui apagar os lembretes. Erro: '+erroArmazenamento+'.';
-    return 'Concluído. Seus lembretes foram apagados.';
+    if(!itens)return listar();
+    salvar([]);return 'Concluído, senhor. Seus lembretes foram apagados.';
   }
   if(/\blembretes\b/i.test(t))return listar();
-  const m=t.match(/^\W*(?:jarvis\W+)?(?:me\s+)?lembr(?:ar|e|a)(?:-me|\s+me)?(?![a-zà-ú-])[\s,.:!?]*(?:(?:de|que)\s+)?(.*?)[.!?]*$/i);
+  const m=t.match(/^\W*(?:jarvis\W+)?(?:me\s+)?(?:lembr(?:ar|e|a)(?:-me|\s+me)?|lembrete|anot(?:ar|e|a))(?![a-zà-ú-])[\s,.:!?]*(?:(?:de|que)\s+)?(.*?)[.!?]*$/i);
   if(m){
     if(m[1])return lembrar(m[1]);
-    esperando=true;return 'O que devo lembrar?';
+    esperando=true;return 'O que devo lembrar, senhor?';
   }
   if(/diagn[oó]stic|(verific|cheque|checar|teste).*(sistema|jarvis)/i.test(t))return rodar().then(r=>{painel(r);return resumo(r)});
   const cid=t.match(/^\W*(?:minha )?cidade(?: é)?\s+(.+?)[.!?]*$/i);
   if(cid)return mudar(cid[1]);
   if(t.split(/\s+/).length<=6&&/clima|previs[aã]o|tempo (hoje|agora)/i.test(t))return clima();
-  if(/not[ií]cia/i.test(t)){links();return 'Certamente. O atalho está na tela.'}
+  if(/not[ií]cia/i.test(t)){links();return 'Certamente, senhor. O atalho está na tela.'}
+  const ex=extras(n);
+  if(ex)return liberado?ex():'Receio que esse recurso esteja bloqueado, senhor.';
   const s=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   const frases=[
-    [/tudo (bem|bom|certo)|como (voce )?(esta|vai)\b/,'Funcionando perfeitamente. E você, como está?'],
-    [/^(eu )?(estou |to )?(bem|otimo)\b/,'Fico satisfeito em saber.'],
-    [/\b(bom dia|boa tarde|boa noite)\b/,'Olá. É um prazer revê-lo.'],
-    [/obrigad|\bvaleu\b/,'Sempre às ordens.'],
-    [/quem e (voce|vc)|quem (voce|vc) e|seu nome/,'Sou o Jarvis, seu assistente pessoal.'],
-    [/quem (te )?(criou|fez voce)/,'Fui desenvolvido por Felipe, também conhecido como Mini Spider, meu criador e responsável pelo projeto.'],
-    [/(sabe|pode|consegue) fazer|^ajuda\b/,'Posso informar hora e data, guardar lembretes, informar o clima, mostrar um atalho de notícias e rodar um diagnóstico dos sistemas.'],
-    [/piada/,'Por que o computador foi ao médico? Porque estava com vírus. Prometo ampliar o repertório.'],
-    [/bom trabalho|muito bem|parabens|incrivel/,'Você é muito gentil. Devo admitir que eu já suspeitava.'],
-    [/\btchau\b|ate (mais|logo|amanha)/,'Até breve.']
+    [/tudo (bem|bom|certo)|como (voce )?(esta|vai)\b/,'Funcionando perfeitamente, senhor. E o senhor, como está?'],
+    [/^(eu )?(estou |to )?(bem|otimo)\b/,'Fico satisfeito em saber, senhor.'],
+    [/\b(bom dia|boa tarde|boa noite)\b/,'Olá, senhor. É um prazer revê-lo.'],
+    [/obrigad|\bvaleu\b/,'Sempre às ordens, senhor.'],
+    [/quem e (voce|vc)|quem (voce|vc) e|seu nome/,'Sou o Jarvis, seu assistente pessoal, senhor.'],
+    [/quem (te )?(criou|fez voce)/,'A ideia foi sua, senhor. Eu apenas tive a sorte de ser o resultado.'],
+    [/(sabe|pode|consegue) fazer|^ajuda\b/,'Posso informar hora e data, guardar lembretes, informar o clima, mostrar um atalho de notícias e rodar um diagnóstico dos sistemas, senhor.'],
+    [/piada/,'Por que o computador foi ao médico? Porque estava com vírus. Prometo ampliar o repertório, senhor.'],
+    [/bom trabalho|muito bem|parabens|incrivel/,'O senhor é muito gentil. Devo admitir que eu já suspeitava.'],
+    [/\btchau\b|ate (mais|logo|amanha)/,'Até breve, senhor.']
   ];
   const f=frases.find(([r])=>r.test(s));
   const curta=s.split(/\s+/).length<=5;
   if(f&&curta)return f[1];
-  if(curta&&/\bhoras?\b/.test(s))return 'São exatamente '+hora()+'.';
-  if(curta&&/\b(dia|data)\b/.test(s))return 'Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
-  if(curta&&/\b(oi|ola|eae|salve|bom dia|boa tarde|boa noite)\b/.test(s))return 'Às suas ordens. Como posso ajudá-lo?';
+  if(curta&&/\bhoras?\b/.test(s))return 'São exatamente '+hora()+', senhor.';
+  if(curta&&/\b(dia|data)\b/.test(s))return 'Hoje é '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+', senhor.';
+  if(curta&&/\b(oi|ola|eae|salve|bom dia|boa tarde|boa noite)\b/.test(s))return 'Às suas ordens, senhor. Como posso ajudá-lo?';
   return ia(t);
 }
 let busy=0;
@@ -287,18 +283,7 @@ const checks=[
   return[b.charging||p>30?'ok':p>15?'warn':'bad',p+'%'+(b.charging?' · carregando':'')];
 }],
 ['Memória',async()=>{const m=performance.memory;if(!m)return['off','indisponível neste navegador'];const u=m.usedJSHeapSize/m.jsHeapSizeLimit;return[u<.6?'ok':u<.85?'warn':'bad',Math.round(m.usedJSHeapSize/1048576)+' MB']}],
-['Armazenamento',async()=>{
-  try{
-    const teste='_jarvis_teste';
-    localStorage.setItem(teste,'ok');
-    if(localStorage.getItem(teste)!=='ok')throw new Error('Falha na leitura');
-    localStorage.removeItem(teste);
-    if(!armazenamentoDisponivel)return['warn','falha ao carregar lembretes'];
-    const bruto=localStorage.getItem('lembretes');
-    if(bruto!==null&&!Array.isArray(JSON.parse(bruto)))return['warn','dados de lembretes inválidos'];
-    return['ok',itens.length+' lembrete(s) salvo(s)'];
-  }catch(e){return['bad','armazenamento indisponível']}
-}],
+['Armazenamento',async()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){return['bad','bloqueado']}return['ok',(itens?itens.length:0)+' lembrete(s) salvo(s)']}],
 ['Interface',async()=>{const f=Math.round(fps);return[f>=45?'ok':f>=28?'warn':'bad',f+' fps'+(lite?' · modo econômico':'')]}],
 ['Tela',async()=>['ok',innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x']],
 ['Navegador',async()=>{const m=navigator.userAgent.match(/(Firefox|Chrome|Version)\/(\d+)/);const n={Version:'Safari'}[m?.[1]]||m?.[1]||'Navegador';return['ok',n+(m?' '+m[2]:'')+' · '+navigator.language+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone]}],
@@ -326,8 +311,8 @@ function painel(res){
 }
 function resumo(res){
   const b=res.filter(r=>r[1]==='bad').map(r=>r[0].toLowerCase()),w=res.filter(r=>r[1]==='warn').map(r=>r[0].toLowerCase());
-  if(!b.length&&!w.length)return'Diagnóstico concluído. Todos os sistemas operacionais.';
-  return'Diagnóstico concluído.'+(b.length?' Falha em: '+b.join(', ')+'.':'')+(w.length?' Atenção em: '+w.join(', ')+'.':'')+' Demais sistemas operacionais.';
+  if(!b.length&&!w.length)return'Diagnóstico concluído, senhor. Todos os sistemas operacionais.';
+  return'Diagnóstico concluído, senhor.'+(b.length?' Falha em: '+b.join(', ')+'.':'')+(w.length?' Atenção em: '+w.join(', ')+'.':'')+' Demais sistemas operacionais.';
 }
 async function carregar(){
   const n=checks.length;
@@ -431,7 +416,7 @@ if(SR){
   rec.onstart=()=>estado(true);
   rec.onend=()=>estado(false);
   rec.onresult=e=>send(e.results[0][0].transcript);
-  rec.onerror=e=>{if(e.error==='not-allowed')add('Receio não ter acesso ao microfone. Verifique a permissão.','bot')};
+  rec.onerror=e=>{if(e.error==='not-allowed')add('Receio não ter acesso ao microfone, senhor. Verifique a permissão.','bot')};
 }
 </script>
 </body>
