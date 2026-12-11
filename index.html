@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>J.A.R.V.I.S</title>
-<meta name="claude:search" content="Interface de assistente pessoal para celular, em português. Mostra uma esfera de pontos animada, relógio e um campo de comandos que responde a saudações, hora e data, digitadas ou faladas, guarda lembretes e informa o clima. Visual futurista.">
+<meta name="claude:search" content="Interface de assistente pessoal para celular, em português. Mostra uma esfera de pontos animada, relógio e um campo de comandos que responde a saudações, hora e data, digitadas ou faladas, guarda lembretes, informa o clima e faz diagnóstico dos sistemas com LEDs de status. Visual futurista.">
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#020b18;--panel:#07203a;--ink:#dff5ff;--soft:#7fb4d6;--accent:#35c8ff;--line:#14486e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -23,9 +23,9 @@ canvas{width:100%;height:34%;min-height:150px;display:block}
 .msg{padding:10px 14px;border-radius:14px;max-width:85%;line-height:1.4;overflow-wrap:anywhere}
 .bot{background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:3px;align-self:flex-start}
 .me{background:var(--accent);color:var(--bg);border-bottom-right-radius:3px;align-self:flex-end}
-.chips{display:flex;gap:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
 button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:10px 16px}
-.chips button{flex:1}
+.chips button{flex:1 1 auto;padding:8px 12px;font-size:.85rem}
 form{display:flex;gap:8px}
 input{flex:1;min-width:0}
 form button{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
@@ -51,15 +51,25 @@ h1::after{content:'';display:inline-block;width:8px;height:8px;border-radius:50%
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{from{opacity:.25}}
 .msg a{color:var(--accent);display:block;padding:4px 0}
+.led{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block;background:#3dff9a;color:#3dff9a;box-shadow:0 0 8px currentColor}
+.led.warn{background:#ffc83d;color:#ffc83d}
+.led.bad{background:#ff4d5e;color:#ff4d5e;animation:blink .8s ease-in-out infinite alternate}
+.led.off{background:var(--line);color:transparent}
+.leds{display:flex;gap:8px;min-height:10px;flex-wrap:wrap;justify-content:center}
+.diag{width:100%;max-width:100%;display:flex;flex-direction:column;gap:6px;font-size:.88rem}
+.diag .row{display:flex;align-items:baseline;gap:8px}
+.diag .led{align-self:center}
+.diag b{font-weight:600;min-width:6.5em}
+.diag small{color:var(--soft);font-size:.82rem;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<div id="boot"><h1>J.A.R.V.I.S</h1><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/><circle id="arc" cx="50" cy="50" r="38" pathLength="100"/><circle class="gira" cx="50" cy="50" r="48"/></svg><p id="bootMsg" role="status">Carregando sistema…</p><div class="bar"><i id="fill"></i></div><button type="button" id="start" disabled>Iniciar</button></div>
+<div id="boot"><h1>J.A.R.V.I.S</h1><svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="38"/><circle id="arc" cx="50" cy="50" r="38" pathLength="100"/><circle class="gira" cx="50" cy="50" r="48"/></svg><p id="bootMsg" role="status">Carregando sistema…</p><div class="bar"><i id="fill"></i></div><div class="leds" id="leds" aria-hidden="true"></div><button type="button" id="start" disabled>Iniciar</button></div>
 <header><h1>J.A.R.V.I.S</h1><time id="clock"></time></header>
 <canvas id="orb" aria-hidden="true"></canvas>
 <div id="status" role="status">Pronto</div>
 <div id="log" aria-live="polite"></div>
-<div class="chips"><button type="button">Que horas são?</button><button type="button">Que dia é hoje?</button><button type="button">Limpar lembretes</button></div>
+<div class="chips"><button type="button">Que horas são?</button><button type="button">Que dia é hoje?</button><button type="button">Limpar lembretes</button><button type="button">Diagnóstico</button></div>
 <form id="form"><input id="cmd" placeholder="Digite um comando" aria-label="Comando" autocomplete="off"><button type="button" id="mic" hidden>Falar</button><button>Enviar</button></form>
 <script>
 const $=id=>document.getElementById(id);
@@ -150,6 +160,7 @@ function reply(t){
     if(m[1])return lembrar(m[1]);
     esperando=true;return 'O que devo lembrar, senhor?';
   }
+  if(/diagn[oó]stic|(verific|cheque|checar|teste).*(sistema|jarvis)/i.test(t))return rodar().then(r=>{painel(r);return resumo(r)});
   const cid=t.match(/^\W*(?:minha )?cidade(?: é)?\s+(.+?)[.!?]*$/i);
   if(cid)return mudar(cid[1]);
   if(t.split(/\s+/).length<=6&&/clima|previs[aã]o|tempo (hoje|agora)/i.test(t))return clima();
@@ -162,7 +173,7 @@ function reply(t){
     [/obrigad|\bvaleu\b/,'Sempre às ordens, senhor.'],
     [/quem e (voce|vc)|quem (voce|vc) e|seu nome/,'Sou o Jarvis, seu assistente pessoal, senhor.'],
     [/quem (te )?(criou|fez voce)/,'A ideia foi sua, senhor. Eu apenas tive a sorte de ser o resultado.'],
-    [/(sabe|pode|consegue) fazer|^ajuda\b/,'Posso informar hora e data, guardar lembretes e informar o clima e mostrar um atalho de notícias, senhor.'],
+    [/(sabe|pode|consegue) fazer|^ajuda\b/,'Posso informar hora e data, guardar lembretes, informar o clima, mostrar um atalho de notícias e rodar um diagnóstico dos sistemas, senhor.'],
     [/piada/,'Por que o computador foi ao médico? Porque estava com vírus. Prometo ampliar o repertório, senhor.'],
     [/bom trabalho|muito bem|parabens|incrivel/,'O senhor é muito gentil. Devo admitir que eu já suspeitava.'],
     [/\btchau\b|ate (mais|logo|amanha)/,'Até breve, senhor.']
@@ -205,23 +216,110 @@ function falar(t,junto){
     s.speak(u);
   }
 }
-const etapas=['Carregando sistema…','Iniciando interface…','Verificando módulo de voz…','Tudo pronto.'];
-let etapa=0;
-function carregar(){
-  $('bootMsg').textContent=etapas[etapa];
-  const p=++etapa*25;
-  $('fill').style.width=p+'%';
-  $('arc').style.strokeDashoffset=100-p;
-  if(etapa<etapas.length)setTimeout(carregar,800);else $('start').disabled=false;
+let fps=60,lite=false,falhas=[];
+const vozes=()=>new Promise(r=>{const s=speechSynthesis,v=s.getVoices();if(v.length)return r(v);const f=()=>r(s.getVoices());s.addEventListener('voiceschanged',f,{once:true});setTimeout(f,800)});
+async function medir(url,o){
+  const t=performance.now(),c=new AbortController(),k=setTimeout(()=>c.abort(),6000);
+  try{const r=await fetch(url,{...o,signal:c.signal});return{ok:r.type==='opaque'||r.status<500,ms:Math.round(performance.now()-t)}}
+  catch(e){return{ok:false,ms:0}}finally{clearTimeout(k)}
+}
+const checks=[
+['Internet',async()=>{
+  if(!navigator.onLine)return['bad','sem conexão'];
+  const n=navigator.connection;if(!n)return['ok','online'];
+  const tipo=(n.effectiveType||'').toUpperCase();
+  const d=[tipo,n.downlink&&n.downlink+' Mbps',n.rtt&&n.rtt+' ms'].filter(Boolean).join(' · ')||'online';
+  return[/^(SLOW-2G|2G)$/.test(tipo)?'bad':tipo==='3G'?'warn':'ok',d];
+}],
+['IA',async()=>{const r=await medir('https://jarvis.lipeminecraft75.workers.dev/',{mode:'no-cors'});return r.ok?[r.ms<1500?'ok':'warn',r.ms+' ms']:['bad','sem resposta']}],
+['Clima',async()=>{const r=await medir('https://api.open-meteo.com/v1/forecast?latitude='+cidade.latitude+'&longitude='+cidade.longitude+'&current=temperature_2m');return r.ok?[r.ms<800?'ok':'warn',r.ms+' ms']:['bad','sem resposta']}],
+['Microfone',async()=>{
+  if(!(window.SpeechRecognition||window.webkitSpeechRecognition))return['warn','reconhecimento de voz indisponível'];
+  try{const p=await navigator.permissions.query({name:'microphone'});
+    return p.state==='granted'?['ok','permitido']:p.state==='denied'?['bad','permissão negada']:['off','permissão ainda não pedida']}
+  catch(e){return['off','estado desconhecido']}
+}],
+['Voz',async()=>{
+  if(!window.speechSynthesis)return['bad','síntese de voz indisponível'];
+  const br=(await vozes()).filter(v=>/^pt[-_]BR/i.test(v.lang));
+  if(!br.length)return['warn','sem voz pt-BR'];
+  const m=br.find(v=>/daniel|ant[oô]nio|\bmale\b|masculin/i.test(v.name));
+  return m?['ok',m.name+' · tom '+(tom??.92)]:['warn','voz padrão · tom '+(tom??.65)];
+}],
+['Bateria',async()=>{
+  if(!navigator.getBattery)return['off','indisponível neste navegador'];
+  const b=await navigator.getBattery(),p=Math.round(b.level*100);
+  return[b.charging||p>30?'ok':p>15?'warn':'bad',p+'%'+(b.charging?' · carregando':'')];
+}],
+['Memória',async()=>{const m=performance.memory;if(!m)return['off','indisponível neste navegador'];const u=m.usedJSHeapSize/m.jsHeapSizeLimit;return[u<.6?'ok':u<.85?'warn':'bad',Math.round(m.usedJSHeapSize/1048576)+' MB']}],
+['Armazenamento',async()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){return['bad','bloqueado']}return['ok',(itens?itens.length:0)+' lembrete(s) salvo(s)']}],
+['Interface',async()=>{const f=Math.round(fps);return[f>=45?'ok':f>=28?'warn':'bad',f+' fps'+(lite?' · modo econômico':'')]}],
+['Tela',async()=>['ok',innerWidth+'×'+innerHeight+' @'+(devicePixelRatio||1)+'x']],
+['Navegador',async()=>{const m=navigator.userAgent.match(/(Firefox|Chrome|Version)\/(\d+)/);const n={Version:'Safari'}[m?.[1]]||m?.[1]||'Navegador';return['ok',n+(m?' '+m[2]:'')+' · '+navigator.language+' · '+Intl.DateTimeFormat().resolvedOptions().timeZone]}],
+['Sessão',async()=>{const s=Math.round(performance.now()/1000);return['ok',s<60?s+' s':Math.floor(s/60)+' min']}]
+];
+async function rodar(antes,depois){
+  const ps=checks.map(([,f])=>f().catch(()=>['bad','falhou'])),out=[];
+  for(let i=0;i<checks.length;i++){
+    const nome=checks[i][0];antes&&antes(i,nome);
+    const [r]=await Promise.all([ps[i],new Promise(z=>setTimeout(z,antes?220:0))]);
+    out.push([nome,...r]);depois&&depois(i,nome,r[0]);
+  }
+  return out;
+}
+function painel(res){
+  const d=document.createElement('div');d.className='msg bot diag';
+  res.forEach(([n,nv,det])=>{
+    const r=document.createElement('div');r.className='row';
+    const l=document.createElement('span');l.className='led '+nv;
+    const a=document.createElement('b');a.textContent=n;
+    const b=document.createElement('small');b.textContent=det;
+    r.append(l,a,b);d.appendChild(r);
+  });
+  $('log').appendChild(d);$('log').scrollTop=1e9;
+}
+function resumo(res){
+  const b=res.filter(r=>r[1]==='bad').map(r=>r[0].toLowerCase()),w=res.filter(r=>r[1]==='warn').map(r=>r[0].toLowerCase());
+  if(!b.length&&!w.length)return'Diagnóstico concluído, senhor. Todos os sistemas operacionais.';
+  return'Diagnóstico concluído, senhor.'+(b.length?' Falha em: '+b.join(', ')+'.':'')+(w.length?' Atenção em: '+w.join(', ')+'.':'')+' Demais sistemas operacionais.';
+}
+async function carregar(){
+  const n=checks.length;
+  const res=await rodar(
+    (i,nome)=>{$('bootMsg').textContent='Verificando '+nome.toLowerCase()+'…'},
+    (i,nome,nv)=>{
+      const l=document.createElement('span');l.className='led '+nv;$('leds').appendChild(l);
+      const p=Math.round((i+1)/n*100);$('fill').style.width=p+'%';$('arc').style.strokeDashoffset=100-p;
+    });
+  falhas=res.filter(r=>r[1]==='bad').map(r=>r[0].toLowerCase());
+  const av=res.filter(r=>r[1]==='warn').length;
+  $('bootMsg').textContent=falhas.length?'Atenção: '+falhas.join(', ')+'.':av?'Pronto, com '+av+' aviso(s).':'Tudo pronto.';
+  $('start').disabled=false;
 }
 carregar();
+const avisou={};
+const aviso=t=>{add(t,'bot');falar(t,true)};
+function vigiar(){
+  addEventListener('offline',()=>aviso('Senhor, perdi a conexão com a internet.'));
+  addEventListener('online',()=>aviso('Conexão restabelecida, senhor.'));
+  navigator.getBattery?.().then(b=>{
+    const v=()=>{
+      const p=Math.round(b.level*100),n=b.charging?0:p<=10?10:p<=20?20:0;
+      if(!n){avisou.b=0;return}
+      if(avisou.b!==n){avisou.b=n;aviso('Senhor, a bateria está em '+p+'%.'+(n===10?' Recomendo conectar o carregador.':''))}
+    };
+    b.addEventListener('levelchange',v);b.addEventListener('chargingchange',v);
+  }).catch(()=>{});
+  setInterval(()=>{if(lite&&!avisou.l){avisou.l=1;aviso('Senhor, o desempenho caiu. Reduzi os efeitos da esfera.')}},5000);
+}
 $('start').onclick=()=>{
   $('boot').classList.add('out');
   t0=performance.now();
-  const texto=boasVindas+' '+listar();
+  const texto=(falhas.length?boasVindas.split(',')[0]+', senhor. Detectei falhas em: '+falhas.join(', ')+'. Como posso ajudá-lo?':boasVindas)+' '+listar();
   add(texto,'bot');
   links();
   falar(texto);
+  vigiar();
   clima().then(m=>{add(m,'bot');falar(m,true)});
 };
 
@@ -235,7 +333,7 @@ function draw(ms){
   const w=c.clientWidth,h=c.clientHeight,k=Math.min(devicePixelRatio||1,2);
   if(c.width!==Math.round(w*k)||c.height!==Math.round(h*k)){c.width=w*k;c.height=h*k}
   x.setTransform(k,0,0,k,0,0);x.clearRect(0,0,w,h);
-  const dt=still?0:Math.min(50,ms-ant);ant=ms;
+  const dt=still?0:Math.min(50,ms-ant);if(ant&&ms>ant&&ms-ant<250){fps+=(1000/(ms-ant)-fps)*.05;if(ms>6000&&fps<26)lite=true}ant=ms;
   let alvo=0;
   if(fala){
     const ch=fala.txt[Math.floor((performance.now()-fala.ini)*.014)]||' ';
@@ -266,7 +364,7 @@ function draw(ms){
     }
     x.closePath();x.stroke();
   }
-  pts.forEach(([px,py,pz],i)=>{
+  pts.forEach(([px,py,pz],i)=>{if(lite&&i%2)return;
     const giro=ang+mist*Math.sin(py*6+ms/200);
     const X=px*Math.cos(giro)-pz*Math.sin(giro),Z=px*Math.sin(giro)+pz*Math.cos(giro);
     const q=1+(still?0:nivel*.12*Math.sin(i*1.7+ms/120)**2+.02*Math.sin(ms/700+i));
