@@ -131,7 +131,7 @@ async function ia(t){
   try{
     const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:historico.slice(-9)})});
     const d=await r.json();
-    if(!r.ok||!d.texto)throw new Error(d.erro||r.status);
+    if(!r.ok||!d.texto)throw new Error(d.erro||d.error?.message||d.mensagem||r.status);
     historico.push({role:'model',parts:[{text:d.texto}]});
     return d.texto;
   }catch(e){
