@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#020b18">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>J.A.R.V.I.S</title>
 <meta name="claude:search" content="Interface de assistente pessoal para celular, em português. Mostra uma esfera de pontos animada, relógio e um campo de comandos que responde a saudações, hora e data, digitadas ou faladas, guarda lembretes, informa o clima e faz diagnóstico dos sistemas com LEDs de status. Visual futurista.">
 <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600&display=swap" rel="stylesheet">
@@ -187,6 +191,8 @@ form{position:relative}
 .arq a.baixar,.arq a.abrir{display:inline-block;padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--accent)}
 .arq a.baixar{background:var(--accent);color:var(--bg)}
 .arq a.abrir{color:var(--accent)}
+#linInstalar[hidden]{display:none}
+#btnInstalar{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600;padding:6px 16px}
 </style>
 </head>
 <body>
@@ -206,6 +212,7 @@ form{position:relative}
   <div class="lin"><span>Tamanho do núcleo</span><input type="range" id="tam" min="80" max="150" step="5" aria-label="Tamanho do núcleo"></div>
   <div class="lin"><span>Brilho (glow)</span><div class="seg" data-k="glow"><button type="button" data-v="1">Ligado</button><button type="button" data-v="0">Desligado</button></div></div>
   <div class="lin"><span>Mostrar FPS</span><div class="seg" data-k="fps"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div></div>
+  <div class="lin" id="linInstalar" hidden><span>Instalar como app</span><button type="button" id="btnInstalar">Instalar</button></div>
   <div class="lin"><span>Sons de abertura</span><div class="seg" data-k="som"><button type="button" data-v="1">Ligados</button><button type="button" data-v="0">Desligados</button></div></div>
   <div class="lin"><span>Apresentação ao iniciar</span><div class="seg" data-k="show"><button type="button" data-v="1">Ligada</button><button type="button" data-v="0">Desligada</button></div></div>
 </div>
@@ -526,6 +533,7 @@ function reply(t){
   }
   if(/diagn[oó]stic|(verific|cheque|checar|teste).*(sistema|jarvis)/i.test(t))return rodar().then(r=>{painel(r);return resumo(r)});
   if(/minha localizacao|usar (o )?gps/.test(n))return localizar();
+  if(/instalar (o )?(app|aplicativo)|instalar jarvis/.test(n)){if(pedidoInstalar){pedidoInstalar.prompt();return 'Abrindo a instalação, senhor.'}return 'O Chrome ainda não liberou a instalação, senhor. Use o menu ⋮ e toque em Instalar app.'}
   if(/configurac/.test(n)){$('cfg').classList.remove('out');return 'Abrindo as configurações, senhor.'}
   const cid=t.match(/^\W*(?:minha )?cidade(?: é)?\s+(.+?)[.!?]*$/i);
   if(cid)return mudar(cid[1]);
@@ -588,6 +596,16 @@ async function carregarAnexo(f){
     if(!$('anexoImg').hidden)$('anexoImg').src='data:image/jpeg;base64,'+n.data;
     $('anexo').hidden=false;$('clip').classList.add('on');
   }catch(e){add('Receio não poder usar esse anexo, senhor. '+(typeof e==='string'?e:'Tente outro arquivo.'),'bot')}
+}
+// ===== PWA: instalação e atualização =====
+let pedidoInstalar=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedidoInstalar=e;$('linInstalar').hidden=false});
+addEventListener('appinstalled',()=>{pedidoInstalar=null;$('linInstalar').hidden=true;add('Aplicativo instalado, senhor. Procure o ícone na tela inicial.','bot')});
+$('btnInstalar').onclick=async()=>{if(!pedidoInstalar)return;pedidoInstalar.prompt();await pedidoInstalar.userChoice;pedidoInstalar=null;$('linInstalar').hidden=true};
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+  const tinha=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha)add('Uma versão nova foi instalada, senhor. Feche e abra o aplicativo para usá-la.','bot')});
 }
 const menuA=$('menuAnexo');
 $('clip').onclick=e=>{e.stopPropagation();menuA.classList.toggle('out')};
