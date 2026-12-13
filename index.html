@@ -115,7 +115,6 @@ body{padding-bottom:30px}
 .local{font-size:1.5rem;letter-spacing:.12em;text-shadow:0 0 14px var(--accent)}
 .semglow canvas{filter:none}
 .dir{display:flex;gap:10px;align-items:center}
-#eng{padding:4px 10px;font-size:1rem;line-height:1}
 #fps{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);z-index:50;font-size:.65rem;color:var(--soft);opacity:.7;pointer-events:none}
 #cfg{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:480px;margin:0 auto;background:var(--panel);border:1px solid var(--accent);border-bottom:0;border-radius:18px 18px 0 0;padding:16px 16px calc(26px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px color-mix(in srgb,var(--accent) 25%,transparent);transition:transform .35s,opacity .35s,visibility .35s}
 #cfg.out{transform:translateY(105%);opacity:0;visibility:hidden}
@@ -161,12 +160,33 @@ body.glitch #log,body.glitch header{text-shadow:2px 0 #ff2a2a,-2px 0 #2affff}
 @keyframes tremer{0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,2px)}}
 body.flash{animation:clarao .9s ease-out}
 @keyframes clarao{from{filter:brightness(3) saturate(2)}}
-#clip{background:transparent;color:var(--ink);border-color:var(--line);padding:8px 12px;font-size:1.1rem}
 #anexo{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:.85rem;align-self:flex-start;max-width:100%}
 #anexo[hidden],#anexoImg[hidden]{display:none}
 #anexoImg{width:32px;height:32px;object-fit:cover;border-radius:6px}
 #anexoNome{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #anexoX{padding:2px 8px;font-size:.8rem}
+form{position:relative}
+.hex{position:relative;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:0;background:none;color:var(--accent);box-shadow:none}
+.hex svg{fill:none;stroke:currentColor}
+.hex .fr{position:absolute;inset:0;width:100%;height:100%}
+.hex .fr polygon{stroke-width:1.4;fill:color-mix(in srgb,var(--panel) 75%,transparent);filter:drop-shadow(0 0 4px var(--accent))}
+.hex .an{stroke-width:.8;stroke-dasharray:2 3.5;opacity:.55;transform-origin:24px 24px;animation:spin 12s linear infinite}
+.hex .ic{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hex:active .fr{transform:scale(.92)}
+#eng{width:38px;height:38px}
+#clip.on{color:#3dff9a}
+#clip.on .fr{animation:hexpulsa 1.4s ease-in-out infinite}
+@keyframes hexpulsa{50%{filter:drop-shadow(0 0 9px #3dff9a)}}
+#menuAnexo{position:absolute;left:0;bottom:calc(100% + 10px);display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--accent);border-radius:14px;background:var(--panel);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%,transparent);transition:opacity .2s,transform .2s,visibility .2s;z-index:5}
+#menuAnexo.out{opacity:0;visibility:hidden;transform:translateY(8px)}
+#menuAnexo button{display:flex;align-items:center;gap:10px;padding:8px 14px;background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:400;border-radius:999px}
+#menuAnexo svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.arq{display:flex;flex-direction:column;gap:6px}
+.arq small{color:var(--soft)}
+.arq .acoes{display:flex;gap:8px}
+.arq a.baixar,.arq a.abrir{display:inline-block;padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;border:1px solid var(--accent)}
+.arq a.baixar{background:var(--accent);color:var(--bg)}
+.arq a.abrir{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -189,14 +209,16 @@ body.flash{animation:clarao .9s ease-out}
   <div class="lin"><span>Sons de abertura</span><div class="seg" data-k="som"><button type="button" data-v="1">Ligados</button><button type="button" data-v="0">Desligados</button></div></div>
   <div class="lin"><span>Apresentação ao iniciar</span><div class="seg" data-k="show"><button type="button" data-v="1">Ligada</button><button type="button" data-v="0">Desligada</button></div></div>
 </div>
-<header><h1>J.A.R.V.I.S</h1><span class="dir"><time id="clock"></time><button type="button" id="eng" aria-label="Configurações">⚙</button></span></header>
+<header><h1>J.A.R.V.I.S</h1><span class="dir"><time id="clock"></time><button type="button" class="hex" id="eng" aria-label="Configurações"><svg class="fr" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,2 43,13 43,35 24,46 5,35 5,13"/><circle class="an" cx="24" cy="24" r="17"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v7M6 14v7M12 3v3M12 10v11M18 3v11M18 18v3"/><path d="M3 12h6M9 8h6M15 16h6"/></svg></button></span></header>
 <canvas id="orb" aria-hidden="true"></canvas>
 <div id="status" role="status">Pronto</div>
 <div id="log" aria-live="polite"></div>
 <div class="chips"><button type="button">Que horas são?</button><button type="button">Que dia é hoje?</button><button type="button">Limpar lembretes</button><button type="button">Diagnóstico</button></div>
 <div id="anexo" hidden><img id="anexoImg" alt="" hidden><span id="anexoNome"></span><button type="button" id="anexoX" aria-label="Remover anexo">✕</button></div>
 <input type="file" id="arq" hidden accept="image/*,application/pdf,text/*,.md,.csv,.json,.js,.py,.html,.css,.xml,.log">
-<form id="form"><button type="button" id="clip" aria-label="Anexar imagem ou arquivo">📎</button><input id="cmd" placeholder="Digite aqui" aria-label="Comando" autocomplete="off"><button type="button" id="mic" hidden>Falar</button><button>Enviar</button></form>
+<input type="file" id="arqFoto" hidden accept="image/*">
+<input type="file" id="arqCam" hidden accept="image/*" capture="environment">
+<form id="form"><div id="menuAnexo" class="out" role="menu"><button type="button" data-k="foto"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/></svg>Foto</button><button type="button" data-k="cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Câmera</button><button type="button" data-k="arq"><svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg>Arquivo</button></div><button type="button" class="hex" id="clip" aria-label="Anexar" aria-haspopup="true"><svg class="fr" viewBox="0 0 48 48" aria-hidden="true"><polygon points="24,2 43,13 43,35 24,46 5,35 5,13"/><circle class="an" cx="24" cy="24" r="17"/></svg><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button><input id="cmd" placeholder="Digite aqui" aria-label="Comando" autocomplete="off"><button type="button" id="mic" hidden>Falar</button><button>Enviar</button></form>
 <script>
 const $=id=>document.getElementById(id);
 const still=false;
@@ -271,6 +293,145 @@ async function ia(t,a){
     historico.pop();
     return 'Receio que a inteligência não tenha respondido, senhor. Código: '+e.message+'.';
   }
+}
+
+// ===== Entrega de arquivos: PDF, TXT, CSV, ICS e HTML =====
+const MIMEF={pdf:'application/pdf',txt:'text/plain;charset=utf-8',csv:'text/csv;charset=utf-8',ics:'text/calendar;charset=utf-8',html:'text/html;charset=utf-8'};
+const normal=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function formatoPedido(t){
+  const n=normal(t);
+  if(!/\b(gere|gerar|crie|criar|faca|fazer|monte|montar|exporte|exportar|salve|salvar|baixe|baixar|prepare|preparar|escreva|escrever|me de|mande|manda)\b/.test(n))return null;
+  if(/\bpdf\b/.test(n))return 'pdf';
+  if(/\bcsv\b|planilha/.test(n))return 'csv';
+  if(/\bics\b|calendario/.test(n))return 'ics';
+  if(/\bhtml\b|pagina web/.test(n))return 'html';
+  if(/\btxt\b|arquivo de texto|documento de texto/.test(n))return 'txt';
+  return null;
+}
+const LARG=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const larg=(s,tam,neg)=>{let w=0;for(const ch of s){const c=ch.normalize('NFD').charCodeAt(0);w+=c>=32&&c<=126?LARG[c-32]:556}return w*tam/1000*(neg?1.07:1)};
+const CP={'’':0x92,'‘':0x91,'“':0x93,'”':0x94,'–':0x96,'—':0x97,'…':0x85,'•':0x95,'€':0x80};
+const cp=s=>{let o='';for(const ch of s.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu,'')){const c=ch.charCodeAt(0);o+=c<256?ch:CP[ch]!==undefined?String.fromCharCode(CP[ch]):'?'}return o};
+const pesc=s=>cp(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+function pdfBytes(texto){
+  const W=595,H=842,M=56,MAXW=W-2*M,paginas=[[]];
+  let y=H-M;
+  const nova=()=>{paginas.push([]);y=H-M};
+  const linha=(txt,tam,neg,x)=>{
+    if(y-tam<M){nova()}
+    paginas[paginas.length-1].push('BT /'+(neg?'F2':'F1')+' '+tam+' Tf '+x.toFixed(1)+' '+y.toFixed(1)+' Td ('+pesc(txt)+') Tj ET');
+    y-=tam*1.4;
+  };
+  const bloco=(txt,tam,neg,ind,pre)=>{
+    const palavras=txt.split(/\s+/).filter(Boolean);
+    let atual='',primeira=true;
+    const solta=()=>{linha((primeira&&pre?pre:'')+atual,tam,neg,M+ind+(primeira||!pre?0:0));primeira=false;atual=''};
+    for(const p of palavras){
+      const teste=atual?atual+' '+p:p;
+      if(larg((primeira&&pre?pre:'')+teste,tam,neg)>MAXW-ind&&atual){solta();atual=p}else atual=teste;
+    }
+    if(atual||primeira)solta();
+  };
+  const limpa=l=>l.replace(/\*\*(.+?)\*\*/g,'$1').replace(/\*(.+?)\*/g,'$1').replace(/`([^`]+)`/g,'$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'$1 ($2)');
+  for(const bruta of texto.replace(/\r/g,'').split('\n')){
+    const l=limpa(bruta).replace(/\t/g,'    ');
+    let m;
+    if(m=l.match(/^#\s+(.*)/)){y-=6;bloco(m[1],20,true,0,'');y-=4}
+    else if(m=l.match(/^##\s+(.*)/)){y-=6;bloco(m[1],15,true,0,'');y-=2}
+    else if(m=l.match(/^#{3,}\s+(.*)/)){y-=4;bloco(m[1],12.5,true,0,'')}
+    else if(m=l.match(/^\s*[-*•]\s+(.*)/))bloco(m[1],11,false,14,'• ');
+    else if(m=l.match(/^\s*(\d+)[.)]\s+(.*)/))bloco(m[2],11,false,18,m[1]+'. ');
+    else if(!l.trim())y-=7;
+    else bloco(l,11,false,0,'');
+  }
+  const n=paginas.length,objs=[];
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Pages /Kids ['+paginas.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] /Count '+n+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  objs[4]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  paginas.forEach((ops,i)=>{
+    ops.push('BT /F1 8 Tf 0.5 g '+M+' 30 Td (J.A.R.V.I.S - pagina '+(i+1)+' de '+n+') Tj ET');
+    const fluxo=ops.join('\n');
+    objs[5+i*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+i*2)+' 0 R >>';
+    objs[6+i*2]='<< /Length '+fluxo.length+' >>\nstream\n'+fluxo+'\nendstream';
+  });
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n';const pos=[];
+  for(let i=1;i<objs.length;i++){pos[i]=out.length;out+=i+' 0 obj\n'+objs[i]+'\nendobj\n'}
+  const xr=out.length;
+  out+='xref\n0 '+objs.length+'\n0000000000 65535 f \n'+pos.slice(1).map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF';
+  return Uint8Array.from(out,c=>c.charCodeAt(0));
+}
+const esc2=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function htmlDe(texto,titulo){
+  const corpo=texto.split('\n').map(l=>{let m;
+    if(m=l.match(/^#\s+(.*)/))return '<h1>'+esc2(m[1])+'</h1>';
+    if(m=l.match(/^##\s+(.*)/))return '<h2>'+esc2(m[1])+'</h2>';
+    if(m=l.match(/^\s*[-*]\s+(.*)/))return '<li>'+esc2(m[1])+'</li>';
+    return l.trim()?'<p>'+esc2(l)+'</p>':'';}).join('\n');
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc2(titulo)+'</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;line-height:1.6}h1,h2{color:#0a4a7a}</style></head><body>\n'+corpo+'\n</body></html>';
+}
+function montar(fmt,c,titulo){
+  c=c.replace(/\r\n/g,'\n').trim();
+  if(fmt==='pdf')return new Blob([pdfBytes(c)],{type:MIMEF.pdf});
+  if(fmt==='csv')return new Blob(['\uFEFF'+c.replace(/\n/g,'\r\n')],{type:MIMEF.csv});
+  if(fmt==='ics')return new Blob([c.replace(/\n/g,'\r\n')+'\r\n'],{type:MIMEF.ics});
+  if(fmt==='html')return new Blob([/<html[\s>]/i.test(c)?c:htmlDe(c,titulo)],{type:MIMEF.html});
+  return new Blob([c],{type:MIMEF.txt});
+}
+const slug=t=>normal(t).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+function entregar(nome,blob,fmt){
+  const url=URL.createObjectURL(blob),d=h('div','msg bot arq');
+  d.append(h('b',null,nome),h('small',null,Math.max(1,Math.round(blob.size/1024))+' KB · '+fmt.toUpperCase()));
+  const ac=h('div','acoes'),b=h('a','baixar','Baixar');b.href=url;b.download=nome;ac.appendChild(b);
+  if(fmt==='pdf'||fmt==='html'||fmt==='txt'){const o=h('a','abrir','Abrir');o.href=url;o.target='_blank';o.rel='noopener';ac.appendChild(o)}
+  d.appendChild(ac);$('log').appendChild(d);$('log').scrollTop=1e9;
+}
+const csvq=v=>'"'+String(v).replace(/"/g,'""')+'"';
+function dadosLocais(n,fmt){
+  if(/lembretes?/.test(n)){
+    if(!itens.length)return{vazio:'Não há lembretes salvos para exportar, senhor.'};
+    if(fmt==='ics'){
+      const f=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'),hoje=new Date(),amanha=new Date(hoje.getTime()+864e5);
+      const agora=hoje.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+      const ev=itens.map((x,i)=>['BEGIN:VEVENT','UID:jarvis-'+Date.now()+'-'+i+'@jarvis','DTSTAMP:'+agora,'DTSTART;VALUE=DATE:'+f(hoje),'DTEND;VALUE=DATE:'+f(amanha),'SUMMARY:'+x.replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),'END:VEVENT'].join('\n')).join('\n');
+      return{conteudo:'BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//J.A.R.V.I.S//PT-BR\n'+ev+'\nEND:VCALENDAR',titulo:'lembretes'};
+    }
+    if(fmt==='csv')return{conteudo:'lembrete\n'+itens.map(csvq).join('\n'),titulo:'lembretes'};
+    return{conteudo:'# Lembretes\n\n'+itens.map(x=>'- '+x).join('\n'),titulo:'lembretes'};
+  }
+  if(/conversa|historico/.test(n)){
+    const msgs=[...document.querySelectorAll('#log .msg')].filter(m=>!m.classList.contains('arq')).map(m=>(m.classList.contains('me')?'Você: ':'J.A.R.V.I.S: ')+m.textContent.trim());
+    if(!msgs.length)return{vazio:'Ainda não há conversa para exportar, senhor.'};
+    if(fmt==='csv')return{conteudo:'autor,mensagem\n'+msgs.map(l=>{const i=l.indexOf(': ');return csvq(l.slice(0,i))+','+csvq(l.slice(i+2))}).join('\n'),titulo:'conversa'};
+    if(fmt==='ics')return null;
+    return{conteudo:'# Conversa com o J.A.R.V.I.S\n\n'+msgs.join('\n\n'),titulo:'conversa-jarvis'};
+  }
+  return null;
+}
+async function iaArquivo(pedido,fmt,a){
+  const partes=[{text:pedido}];
+  if(a&&a.texto)partes[0].text+='\n\n[Arquivo: '+a.nome+']\n'+a.texto;
+  else if(a)partes.push({inlineData:{mimeType:a.mime,data:a.data}});
+  const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:[{role:'user',parts:partes}],modo:'arquivo',formato:fmt})});
+  const d=await r.json();
+  if(!r.ok||!d.texto)throw new Error(d.erro||r.status);
+  return d.texto;
+}
+async function gerarArquivo(t,fmt,a){
+  try{
+    const n=normal(t);let c,titulo=null;
+    const loc=dadosLocais(n,fmt);
+    if(loc&&loc.vazio)return loc.vazio;
+    if(loc){c=loc.conteudo;titulo=loc.titulo}
+    else{
+      const agora=new Date().toLocaleString('pt-BR',{dateStyle:'full',timeStyle:'short'});
+      c=(await iaArquivo(t+'\n\n(Data e hora atuais: '+agora+'. Fuso: '+Intl.DateTimeFormat().resolvedOptions().timeZone+'.)',fmt,a)).replace(/^\s*```[a-z]*\n?/i,'').replace(/```\s*$/,'');
+      const h1=c.match(/^#\s+(.*)/m);titulo=h1?h1[1]:({csv:'dados',ics:'eventos',html:'pagina'}[fmt]||'documento');
+    }
+    if(fmt==='ics'&&!/BEGIN:VCALENDAR/.test(c))return 'Receio que o calendário não tenha saído válido, senhor. Diga a data e a hora do evento.';
+    entregar((slug(titulo)||'documento')+'.'+fmt,montar(fmt,c,titulo),fmt);
+    return 'Concluído, senhor. Seu arquivo está pronto.';
+  }catch(e){return 'Receio não ter conseguido gerar o arquivo, senhor. Código: '+e.message+'.'}
 }
 let liberado=false;
 async function liberar(){
@@ -395,9 +556,9 @@ function reply(t){
 }
 let busy=0;
 function send(t){
-  const a=anexo;anexo=null;$('anexo').hidden=true;
+  const a=anexo;anexo=null;$('anexo').hidden=true;$('clip').classList.remove('on');
   add(a?(t?t+' ':'')+'📎 '+a.nome:t,'me');busy++;$('status').textContent='Processando…';
-  setTimeout(async()=>{const r0=a?await ia(t||'Analise este anexo e diga o que ele é e o que contém, de forma objetiva.',a):await reply(t),r=ultron?ultronizar(r0):r0;if(r){add(r,'bot');falar(r)}if(!--busy)$('status').textContent='Pronto'},600);
+  setTimeout(async()=>{const fmt=formatoPedido(t),r0=fmt?await gerarArquivo(t,fmt,a):a?await ia(t||'Analise este anexo e diga o que ele é e o que contém, de forma objetiva.',a):await reply(t),r=ultron?ultronizar(r0):r0;if(r){add(r,'bot');falar(r)}if(!--busy)$('status').textContent='Pronto'},600);
 }
 $('form').addEventListener('submit',e=>{
   e.preventDefault();
@@ -425,12 +586,15 @@ async function carregarAnexo(f){
     $('anexoNome').textContent=n.nome;
     $('anexoImg').hidden=!n.data||n.mime!=='image/jpeg';
     if(!$('anexoImg').hidden)$('anexoImg').src='data:image/jpeg;base64,'+n.data;
-    $('anexo').hidden=false;
+    $('anexo').hidden=false;$('clip').classList.add('on');
   }catch(e){add('Receio não poder usar esse anexo, senhor. '+(typeof e==='string'?e:'Tente outro arquivo.'),'bot')}
 }
-$('clip').onclick=()=>$('arq').click();
-$('arq').onchange=()=>{const f=$('arq').files[0];$('arq').value='';if(f)carregarAnexo(f)};
-$('anexoX').onclick=()=>{anexo=null;$('anexo').hidden=true};
+const menuA=$('menuAnexo');
+$('clip').onclick=e=>{e.stopPropagation();menuA.classList.toggle('out')};
+menuA.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;menuA.classList.add('out');$({foto:'arqFoto',cam:'arqCam',arq:'arq'}[b.dataset.k]).click()});
+document.addEventListener('click',()=>menuA.classList.add('out'));
+['arq','arqFoto','arqCam'].forEach(id=>{$(id).onchange=()=>{const f=$(id).files[0];$(id).value='';if(f)carregarAnexo(f)}});
+$('anexoX').onclick=()=>{anexo=null;$('anexo').hidden=true;$('clip').classList.remove('on')};
 const hh=new Date().getHours();
 const boasVindas=(hh>=5&&hh<12?'Bom dia':hh>=12&&hh<18?'Boa tarde':'Boa noite')+', senhor. Todos os sistemas estão operacionais. Como posso ajudá-lo?';
 let tom=null;
