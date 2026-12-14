@@ -196,6 +196,7 @@ form{position:relative}
 canvas{touch-action:none}
 body.semint canvas{touch-action:auto}
 .info{display:block;color:var(--soft);font-size:.72rem;margin-top:4px}
+#cfg{max-height:88vh;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -219,6 +220,8 @@ body.semint canvas{touch-action:auto}
   <div class="lin" id="linInstalar" hidden><span>Instalar como app</span><button type="button" id="btnInstalar">Instalar</button></div>
   <div class="lin"><span>Voz do J.A.R.V.I.S</span><div class="seg" data-k="voz"><button type="button" data-v="el">ElevenLabs</button><button type="button" data-v="nav">Do aparelho</button></div></div>
   <div class="lin"><span>Qualidade da voz</span><div class="seg" data-k="vq"><button type="button" data-v="0">Econômica</button><button type="button" data-v="1">Alta</button></div></div>
+  <div class="lin"><span>Voz na abertura</span><div class="seg" data-k="narr"><button type="button" data-v="nav">Do aparelho</button><button type="button" data-v="el">ElevenLabs</button></div></div>
+  <div class="lin"><span>Limite mensal de créditos</span><div class="seg" data-k="lim"><button type="button" data-v="10000">10 mil</button><button type="button" data-v="30000">30 mil</button><button type="button" data-v="100000">100 mil</button></div></div>
   <small id="vozInfo" class="info"></small>
   <div class="lin"><span>Sons de abertura</span><div class="seg" data-k="som"><button type="button" data-v="1">Ligados</button><button type="button" data-v="0">Desligados</button></div></div>
   <div class="lin"><span>Apresentação ao iniciar</span><div class="seg" data-k="show"><button type="button" data-v="1">Ligada</button><button type="button" data-v="0">Desligada</button></div></div>
@@ -626,9 +629,14 @@ const boasVindas=(hh>=5&&hh<12?'Bom dia':hh>=12&&hh<18?'Boa tarde':'Boa noite')+
 let vozOff=false,avisouVoz=false,AC=null,AN=null,analisando=false,elAtual=null,filaVoz=[],geracao=0,tocando=false;
 const dadosAN=new Uint8Array(256);
 function pararVoz(){geracao++;filaVoz=[];if(elAtual){elAtual.pause();elAtual=null}fala=null;window.speechSynthesis?.cancel()}
+function falarAbertura(t,junto){
+  if(cfg.narr==='el')return falar(t,junto);
+  if(!junto)pararVoz();
+  falarNav(t,junto);
+}
 function falar(t,junto){
   if(!t)return;
-  if(cfg.voz!=='el'||vozOff)return falarNav(t,junto);
+  if(cfg.voz!=='el'||vozOff||limiteAtingido())return falarNav(t,junto);
   if(!junto)pararVoz();
   const g=geracao;
   const partes=t.match(/[^.!?;]+[.!?;]*\s*/g)||[t];
@@ -643,7 +651,7 @@ async function buscarAudio(texto){
     const r=await fetch(WK+'voz',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto,qualidade:cfg.vq,persona:ultron?'ultron':'jarvis'})});
     if(r.status===204)return null;
     if(!r.ok){let m=r.status;try{m=(await r.json()).erro||m}catch(e){}vozFalhou(m);return null}
-    contarChars(texto.length);
+    contarCred(texto.length);
     return await r.blob();
   }catch(e){vozFalhou('sem conexão');return null}
 }
@@ -651,16 +659,24 @@ function vozFalhou(c){
   vozOff=true;
   if(!avisouVoz){avisouVoz=true;add('A voz da ElevenLabs não respondeu ('+c+'). Vou usar a voz do aparelho, senhor.','bot')}
 }
-function contarChars(n){
+const mesAtual=()=>new Date().toISOString().slice(0,7);
+function lerCred(){try{const d=JSON.parse(localStorage.getItem('vozcred')||'{}');return d.m===mesAtual()?d:{m:mesAtual(),c:0}}catch(e){return{m:mesAtual(),c:0}}}
+const limiteAtingido=()=>lerCred().c>=(cfg.lim||10000);
+function contarCred(chars){
   try{
-    const mes=new Date().toISOString().slice(0,7);let d=JSON.parse(localStorage.getItem('vozchars')||'{}');
-    if(d.m!==mes)d={m:mes,n:0};d.n+=n;localStorage.setItem('vozchars',JSON.stringify(d));
+    const d=lerCred(),lim=cfg.lim||10000;
+    d.c+=chars*(cfg.vq?1:.5);
+    if(d.c>=lim&&!d.l){d.l=1;add('Os créditos de voz estimados deste mês acabaram, senhor. Passarei a usar a voz do aparelho. Se o seu plano tiver mais créditos, aumente o limite em ⚙.','bot')}
+    else if(d.c>=lim*.8&&!d.w){d.w=1;add('Atenção, senhor: já usei 80% dos créditos de voz deste mês (estimativa).','bot')}
+    localStorage.setItem('vozcred',JSON.stringify(d));
     atualizaVozInfo();
   }catch(e){}
 }
 function atualizaVozInfo(){
-  let n=0;try{const d=JSON.parse(localStorage.getItem('vozchars')||'{}');if(d.m===new Date().toISOString().slice(0,7))n=d.n}catch(e){}
-  const e=$('vozInfo');if(e)e.textContent='Caracteres falados este mês: '+n.toLocaleString('pt-BR')+' (o plano grátis tem cerca de 10.000 créditos)';
+  const e=$('vozInfo');if(!e)return;
+  const c=Math.round(lerCred().c),lim=cfg.lim||10000;
+  e.textContent='Créditos de voz usados este mês (estimativa): '+c.toLocaleString('pt-BR')+' de '+lim.toLocaleString('pt-BR');
+  e.style.color=c>=lim*.8?'#ffcc33':'';
 }
 async function rodarFila(){
   if(tocando)return;tocando=true;
@@ -841,7 +857,7 @@ async function cena(el,ms,rot,voz){
   el.classList.add('slide');
   $('show').querySelectorAll('.slide').forEach(x=>x.remove());
   $('show').appendChild(el);
-  if(voz)falar(voz);
+  if(voz)falarAbertura(voz);
   await espera(ms);
   if(pular)return;
   el.classList.add('sai');await new Promise(r=>setTimeout(r,450));
@@ -977,12 +993,12 @@ $('start').onclick=async()=>{
   try{if(!localStorage.getItem('dicaNucleo')){localStorage.setItem('dicaNucleo','1');add('Dica, senhor: toque no núcleo para uma onda, arraste para girar, segure e solte para a rajada de energia, use dois dedos para o tamanho e toque duas vezes para trocar entre galáxia e esfera.','bot')}}catch(e){}
   links();
   if(manchetes&&manchetes.length)manchetesNoChat(manchetes);
-  falar(texto);
+  falarAbertura(texto);
   clima().then(m=>add(m,'bot'));
 };
 
 const c=$('orb'),x=c.getContext('2d');
-let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,voz:'el',vq:0};
+let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,voz:'el',vq:0,narr:'nav',lim:10000};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg'))||{})}catch(e){}
 const QUAL=[{g:1400,e:220,dpr:1,min:33},{g:2400,e:420,dpr:1.5,min:0},{g:3800,e:800,dpr:2,min:0},{g:6000,e:1500,dpr:2,min:0}];
 const COR=['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],ALF=[.5,.7,.88,1];
@@ -1033,7 +1049,8 @@ $('cfg').addEventListener('click',e=>{
   const b=e.target.closest('.seg button');if(!b)return;
   const k=b.parentNode.dataset.k;
   cfg[k]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;
-  if(k==='voz'||k==='vq')vozOff=false;
+  if(k==='voz'||k==='vq'||k==='lim')vozOff=false;
+  if(k==='lim'){try{const d=lerCred();d.w=0;d.l=0;localStorage.setItem('vozcred',JSON.stringify(d))}catch(e){}}
   aplicar(k==='nucleo'||k==='qual');
 });
 $('tam').oninput=()=>{cfg.tam=+$('tam').value;aplicar(false)};
