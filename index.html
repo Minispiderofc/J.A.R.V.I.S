@@ -541,6 +541,7 @@ function reply(t){
     if(m[1])return lembrar(m[1]);
     esperando=true;return 'O que devo lembrar, senhor?';
   }
+  const hl=window.Holo&&Holo.pedido(t);if(hl)return hl;
   if(/diagn[oó]stic|(verific|cheque|checar|teste).*(sistema|jarvis)/i.test(t))return rodar().then(r=>{painel(r);return resumo(r)});
   if(/minha localizacao|usar (o )?gps/.test(n))return localizar();
   if(/instalar (o )?(app|aplicativo)|instalar jarvis/.test(n)){if(pedidoInstalar){pedidoInstalar.prompt();return 'Abrindo a instalação, senhor.'}return 'O Chrome ainda não liberou a instalação, senhor. Use o menu ⋮ e toque em Instalar app.'}
@@ -1235,5 +1236,6 @@ if(SR){
   rec.onerror=e=>{if(e.error==='not-allowed')add('Receio não ter acesso ao microfone, senhor. Verifique a permissão.','bot')};
 }
 </script>
+<script src="holograma.js"></script>
 </body>
 </html>
