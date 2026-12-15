@@ -564,6 +564,7 @@ function reply(t){
   if(/diagn[oó]stic|(verific|cheque|checar|teste).*(sistema|jarvis)/i.test(t))return rodar().then(r=>{painel(r);return resumo(r)});
   if(/minha localizacao|usar (o )?gps/.test(n))return localizar();
   {const hc=typeof holoComando==='function'?holoComando(n):null;if(hc!=null)return hc}
+  {const ic=typeof ilustraComando==='function'?ilustraComando(n,t):null;if(ic!=null)return ic}
   if(/instalar (o )?(app|aplicativo)|instalar jarvis/.test(n)){if(pedidoInstalar){pedidoInstalar.prompt();return 'Abrindo a instalação, senhor.'}return 'O Chrome ainda não liberou a instalação, senhor. Use o menu ⋮ e toque em Instalar app.'}
   if(/configurac/.test(n)){$('cfg').classList.remove('out');return 'Abrindo as configurações, senhor.'}
   const cid=t.match(/^\W*(?:minha )?cidade(?: é)?\s+(.+?)[.!?]*$/i);
@@ -1023,7 +1024,7 @@ let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,holo:
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg'))||{})}catch(e){}
 const QUAL=[{g:1400,e:220,dpr:1,min:33},{g:2400,e:420,dpr:1.5,min:0},{g:3800,e:800,dpr:2,min:0},{g:6000,e:1500,dpr:2,min:0}];
 const COR=['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],ALF=[.5,.7,.88,1];
-const PB={cor:['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],g:['255,255,255','220,240,255','120,185,255','60,130,255'],ring:'120,175,255',tick:'140,190,255',arc:'120,175,255',sph:'#35c8ff',sphr:'53,200,255'};
+const PB={cor:['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],g:['255,255,255','220,240,255','120,185,255','60,130,255'],ring:'120,175,255',tick:'140,190,255',arc:'53,200,255',sph:'#35c8ff',sphr:'53,200,255'};
 const PU={cor:['#fff1e6','#ffc2a0','#ff7a5c','#ff3b30'],g:['255,238,228','255,185,150','255,70,50','190,20,20'],ring:'255,110,90',tick:'255,130,110',arc:'255,110,90',sph:'#ff3b30',sphr:'255,59,48'};
 let ultron=false,iniciado=false,invadindo=false;
 const SIN=Float32Array.from({length:256},(_,k)=>Math.sin(k/256*6.2832));
@@ -1164,9 +1165,8 @@ function draw(ms){
       x.moveTo(cx+c1*r0,cy+s1*r0);x.lineTo(cx+c1*r1,cy+s1*r1);
     }
     x.stroke();
-    x.strokeStyle='rgba('+P.arc+',.65)';x.lineWidth=2;x.beginPath();
+    x.strokeStyle='rgba('+P.arc+',.8)';x.lineWidth=2;x.beginPath();
     const a0=angG*.0006*(busy?3:1);x.arc(cx,cy,R*1.12,a0,a0+1.1);x.stroke();
-    if(cfg.holo&&typeof holoEstr==='function')holoEstr(cx,cy,R,P,ms,dt);
     if(typeof fxScan==='function')fxScan(cx,cy,R,P,ms);
     if(listening){const f=(ms/1600)%1;x.lineWidth=1;x.strokeStyle='rgba('+P.arc+','+(1-f)*.5+')';x.beginPath();x.arc(cx,cy,R*(1.1+f*.5),0,7);x.stroke()}
     for(let k=0;k<na;k++){x.lineWidth=2;x.strokeStyle='rgba('+P.ring+','+WF[k]*.8+')';x.beginPath();x.arc(WX[k],WY[k],WR[k],0,7);x.stroke()}
@@ -1200,7 +1200,6 @@ function draw(ms){
       else x.fillRect(sx-rr,sy-rr,rr*2,rr*2);
     });
     x.globalAlpha=1;
-    if(cfg.holo&&typeof holoEstr==='function')holoEstr(cx,cy,R,P,ms,dt);
     if(typeof fxScan==='function')fxScan(cx,cy,R,P,ms);
     for(let k=0;k<na;k++){x.globalAlpha=1;x.lineWidth=2;x.strokeStyle='rgba('+P.sphr+','+WF[k]*.8+')';x.beginPath();x.arc(WX[k],WY[k],WR[k],0,7);x.stroke()}
     x.globalAlpha=1;
@@ -1266,5 +1265,6 @@ if(SR){
 }
 </script>
 <script src="holo.js" defer></script>
+<script src="ilustra.js" defer></script>
 </body>
 </html>
