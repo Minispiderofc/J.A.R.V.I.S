@@ -197,6 +197,7 @@ canvas{touch-action:none}
 body.semint canvas{touch-action:auto}
 .info{display:block;color:var(--soft);font-size:.72rem;margin-top:4px}
 #cfg{max-height:88vh;overflow-y:auto}
+
 </style>
 </head>
 <body>
@@ -209,6 +210,24 @@ body.semint canvas{touch-action:auto}
 <div id="wm" aria-hidden="true">Felipe</div>
 <div id="fps" hidden></div>
 <div id="inv" class="out"><div id="invt"></div></div>
+
+<div id="scan" class="out">
+  <video id="scanVid" playsinline muted autoplay></video>
+  <canvas id="scanHud"></canvas>
+  <div id="scanTop"><span class="rec">● CÂMERA ATIVA</span><span id="scanInfo"></span></div>
+  <div id="scanDica"></div>
+  <form id="scanNome" hidden><input id="scanNomeIn" placeholder="Nome do objeto" autocomplete="off"><button>OK</button></form>
+  <div id="scanBtns"><button type="button" id="scPausa">Pausar</button><button type="button" id="scFim">Finalizar</button><button type="button" id="scX" class="perigo">Parar câmera</button></div>
+</div>
+<div id="holo" class="out">
+  <canvas id="holoCv"></canvas>
+  <div id="holoTop"><b>MAPA HOLOGRÁFICO</b><span>Posições e distâncias são estimativas.</span></div>
+  <div id="holoInfo"></div>
+  <div id="holoBtns">
+    <div class="seg" id="holoModo"><button type="button" data-m="holo">Holográfico</button><button type="button" data-m="wire">Wireframe</button><button type="button" data-m="solido">Sólido</button></div>
+    <div class="acoes"><button type="button" id="hSalvar">Salvar</button><button type="button" id="hLimpar">Limpar</button><button type="button" id="hFechar">Fechar</button></div>
+  </div>
+</div>
 <div id="cfg" class="out" role="dialog" aria-label="Configurações">
   <div class="cab"><b>CONFIGURAÇÕES</b><button type="button" id="cfgx">Fechar</button></div>
   <div class="lin"><span>Núcleo</span><div class="seg" data-k="nucleo"><button type="button" data-v="galaxia">Galáxia</button><button type="button" data-v="esfera">Esfera</button></div></div>
@@ -216,6 +235,7 @@ body.semint canvas{touch-action:auto}
   <div class="lin"><span>Tamanho do núcleo</span><input type="range" id="tam" min="80" max="150" step="5" aria-label="Tamanho do núcleo"></div>
   <div class="lin"><span>Brilho (glow)</span><div class="seg" data-k="glow"><button type="button" data-v="1">Ligado</button><button type="button" data-v="0">Desligado</button></div></div>
   <div class="lin"><span>Interação com o núcleo</span><div class="seg" data-k="inter"><button type="button" data-v="1">Ligada</button><button type="button" data-v="0">Desligada</button></div></div>
+  <div class="lin sec"><b>GERAL</b></div>
   <div class="lin"><span>Mostrar FPS</span><div class="seg" data-k="fps"><button type="button" data-v="1">Sim</button><button type="button" data-v="0">Não</button></div></div>
   <div class="lin" id="linInstalar" hidden><span>Instalar como app</span><button type="button" id="btnInstalar">Instalar</button></div>
   <div class="lin"><span>Voz do J.A.R.V.I.S</span><div class="seg" data-k="voz"><button type="button" data-v="el">ElevenLabs</button><button type="button" data-v="nav">Do aparelho</button></div></div>
@@ -541,9 +561,9 @@ function reply(t){
     if(m[1])return lembrar(m[1]);
     esperando=true;return 'O que devo lembrar, senhor?';
   }
-  const hl=window.Holo&&Holo.pedido(t);if(hl)return hl;
   if(/diagn[oó]stic|(verific|cheque|checar|teste).*(sistema|jarvis)/i.test(t))return rodar().then(r=>{painel(r);return resumo(r)});
   if(/minha localizacao|usar (o )?gps/.test(n))return localizar();
+  {const hc=typeof holoComando==='function'?holoComando(n):null;if(hc!=null)return hc}
   if(/instalar (o )?(app|aplicativo)|instalar jarvis/.test(n)){if(pedidoInstalar){pedidoInstalar.prompt();return 'Abrindo a instalação, senhor.'}return 'O Chrome ainda não liberou a instalação, senhor. Use o menu ⋮ e toque em Instalar app.'}
   if(/configurac/.test(n)){$('cfg').classList.remove('out');return 'Abrindo as configurações, senhor.'}
   const cid=t.match(/^\W*(?:minha )?cidade(?: é)?\s+(.+?)[.!?]*$/i);
@@ -999,11 +1019,11 @@ $('start').onclick=async()=>{
 };
 
 const c=$('orb'),x=c.getContext('2d');
-let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,voz:'el',vq:0,narr:'nav',lim:10000};
+let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,holo:1,fov:68,voz:'el',vq:0,narr:'nav',lim:10000};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg'))||{})}catch(e){}
 const QUAL=[{g:1400,e:220,dpr:1,min:33},{g:2400,e:420,dpr:1.5,min:0},{g:3800,e:800,dpr:2,min:0},{g:6000,e:1500,dpr:2,min:0}];
 const COR=['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],ALF=[.5,.7,.88,1];
-const PB={cor:['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],g:['255,255,255','220,240,255','120,185,255','60,130,255'],ring:'53,200,255',tick:'53,200,255',arc:'53,200,255',sph:'#35c8ff',sphr:'53,200,255'};
+const PB={cor:['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],g:['255,255,255','220,240,255','120,185,255','60,130,255'],ring:'120,175,255',tick:'140,190,255',arc:'120,175,255',sph:'#35c8ff',sphr:'53,200,255'};
 const PU={cor:['#fff1e6','#ffc2a0','#ff7a5c','#ff3b30'],g:['255,238,228','255,185,150','255,70,50','190,20,20'],ring:'255,110,90',tick:'255,130,110',arc:'255,110,90',sph:'#ff3b30',sphr:'255,59,48'};
 let ultron=false,iniciado=false,invadindo=false;
 const SIN=Float32Array.from({length:256},(_,k)=>Math.sin(k/256*6.2832));
@@ -1042,7 +1062,7 @@ function aplicar(regerar){
   $('fps').hidden=!cfg.fps;
   if(regerar)gerar();
   document.querySelectorAll('#cfg .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(cfg[sg.dataset.k])===b.dataset.v)));
-  $('tam').value=cfg.tam;
+  $('tam').value=cfg.tam;if($('fov'))$('fov').value=cfg.fov;
   try{localStorage.setItem('cfg',JSON.stringify(cfg))}catch(e){}
   atualizaVozInfo();
 }
@@ -1059,6 +1079,7 @@ $('eng').onclick=()=>$('cfg').classList.toggle('out');
 $('cfgx').onclick=()=>$('cfg').classList.add('out');
 aplicar(true);
 
+let scanFx=0,scanAlvo=0;
 let ang=0,angG=0,ant=0,nivel=0,mist=0,ult=0,qd=0,tq=0;
 let yaw=0,yawV=0,pitch=0,zoom=1,ocioso=0,carga=0,rajada=0,seguro=false,ondas=[],ultToque=0,dist0=0;
 const ptr=new Map();
@@ -1090,6 +1111,7 @@ function draw(ms){
   const hp=ptr.size===1?[...ptr.values()][0]:null;
   if(hp&&!hp.mov&&performance.now()-hp.t>400){seguro=true;carga=Math.min(1,carga+dt/1100)}else{carga=Math.max(0,carga-dt/350);if(!hp)seguro=false}
   rajada=Math.max(0,rajada-dt/900);
+  scanFx+=(scanAlvo-scanFx)*Math.min(1,dt/350);
   ondas=ondas.filter(o=>ms-o.t<900);
   const na=ondas.length,WX=[],WY=[],WR=[],WF=[];
   for(const o of ondas){const te=Math.max(0,ms-o.t);WX.push(o.x);WY.push(o.y);WR.push(te*.45);WF.push(1-te/900)}
@@ -1097,7 +1119,7 @@ function draw(ms){
     if(boot<=0){requestAnimationFrame(draw);return}
     const P=ultron?PU:PB;
     const pulso=listening?.05*Math.sin(ms/260):.02*Math.sin(ms/1300);
-    const cx=w/2,cy=h/2,R=Math.min(w,h)*.36*boot*zoom*(1-.08*carga)*(1+.25*rajada)*(1+pulso+nivel*.1);
+    const cx=w/2,cy=h/2,R=Math.min(w,h)*.36*boot*zoom*(1-.08*carga)*(1+.25*rajada)*(1+.12*scanFx)*(1+pulso+nivel*.1);
     const tilt=.3+.05*Math.sin(ms/4000)+pitch,ct=Math.cos(tilt),st=Math.sin(tilt);
     const tt=ms-t0,ig0=Math.max(0,Math.min(1,(tt-350)/1300)),ig=ig0*ig0*(3-2*ig0),fl=Math.sin(Math.PI*Math.max(0,Math.min(1,(tt-900)/500)));
     angG+=dt*(1-ig)*2;
@@ -1144,12 +1166,14 @@ function draw(ms){
     x.stroke();
     x.strokeStyle='rgba('+P.arc+',.65)';x.lineWidth=2;x.beginPath();
     const a0=angG*.0006*(busy?3:1);x.arc(cx,cy,R*1.12,a0,a0+1.1);x.stroke();
+    if(cfg.holo&&typeof holoEstr==='function')holoEstr(cx,cy,R,P,ms,dt);
+    if(typeof fxScan==='function')fxScan(cx,cy,R,P,ms);
     if(listening){const f=(ms/1600)%1;x.lineWidth=1;x.strokeStyle='rgba('+P.arc+','+(1-f)*.5+')';x.beginPath();x.arc(cx,cy,R*(1.1+f*.5),0,7);x.stroke()}
     for(let k=0;k<na;k++){x.lineWidth=2;x.strokeStyle='rgba('+P.ring+','+WF[k]*.8+')';x.beginPath();x.arc(WX[k],WY[k],WR[k],0,7);x.stroke()}
   }else{
     const P=ultron?PU:PB;
     const pulso=listening?.06*Math.sin(ms/260):.015*Math.sin(ms/1100);
-    const cx=w/2,cy=h/2,R=Math.min(w,h)*.34*boot*zoom*(1-.08*carga)*(1+.25*rajada)*(1+pulso+nivel*.14);
+    const cx=w/2,cy=h/2,R=Math.min(w,h)*.34*boot*zoom*(1-.08*carga)*(1+.25*rajada)*(1+.12*scanFx)*(1+pulso+nivel*.14);
     const g=x.createRadialGradient(cx,cy,0,cx,cy,R*1.4+1);
     g.addColorStop(0,'rgba('+P.sphr+','+(.12+nivel*.3+carga*.3+rajada*.4)+')');g.addColorStop(1,'rgba('+P.sphr+',0)');
     x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -1175,6 +1199,9 @@ function draw(ms){
       if(grande){x.beginPath();x.arc(sx,sy,rr,0,7);x.fill()}
       else x.fillRect(sx-rr,sy-rr,rr*2,rr*2);
     });
+    x.globalAlpha=1;
+    if(cfg.holo&&typeof holoEstr==='function')holoEstr(cx,cy,R,P,ms,dt);
+    if(typeof fxScan==='function')fxScan(cx,cy,R,P,ms);
     for(let k=0;k<na;k++){x.globalAlpha=1;x.lineWidth=2;x.strokeStyle='rgba('+P.sphr+','+WF[k]*.8+')';x.beginPath();x.arc(WX[k],WY[k],WR[k],0,7);x.stroke()}
     x.globalAlpha=1;
   }
@@ -1222,6 +1249,8 @@ c.addEventListener('pointerup',e=>{
 });
 c.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId)});
 
+
+
 requestAnimationFrame(draw);
 
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1236,6 +1265,6 @@ if(SR){
   rec.onerror=e=>{if(e.error==='not-allowed')add('Receio não ter acesso ao microfone, senhor. Verifique a permissão.','bot')};
 }
 </script>
-<script src="holograma.js"></script>
+<script src="holo.js" defer></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Service worker do J.A.R.V.I.S: deixa o app abrir offline e sempre busca a versão nova quando há internet.
-const CACHE = 'jarvis-v1';
-const BASICO = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jarvis-v2';
+const BASICO = ['./', 'index.html', 'holo.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASICO)).then(() => self.skipWaiting()));
