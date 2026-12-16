@@ -320,7 +320,7 @@ async function ia(t,a){
   const turno={role:'user',parts:partes};
   historico.push(turno);
   try{
-    const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:historico.slice(-9),persona:ultron?'ultron':'jarvis'})});
+    const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:historico.slice(-9),persona:ultron?'ultron':'jarvis',provedor:cfg.ia})});
     const d=await r.json();
     if(!r.ok||!d.texto)throw new Error(d.erro||d.error?.message||d.mensagem||r.status);
     historico.push({role:'model',parts:[{text:d.texto}]});
@@ -449,7 +449,7 @@ async function iaArquivo(pedido,fmt,a){
   const partes=[{text:pedido}];
   if(a&&a.texto)partes[0].text+='\n\n[Arquivo: '+a.nome+']\n'+a.texto;
   else if(a)partes.push({inlineData:{mimeType:a.mime,data:a.data}});
-  const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:[{role:'user',parts:partes}],modo:'arquivo',formato:fmt})});
+  const r=await fetch('https://jarvis.lipeminecraft75.workers.dev/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:[{role:'user',parts:partes}],modo:'arquivo',formato:fmt,provedor:cfg.ia})});
   const d=await r.json();
   if(!r.ok||!d.texto)throw new Error(d.erro||r.status);
   return d.texto;
@@ -1020,7 +1020,7 @@ $('start').onclick=async()=>{
 };
 
 const c=$('orb'),x=c.getContext('2d');
-let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,holo:1,fov:68,voz:'el',vq:0,narr:'nav',lim:10000};
+let cfg={nucleo:'galaxia',qual:2,tam:115,glow:1,fps:0,show:1,som:1,inter:1,holo:1,fov:68,voz:'el',vq:0,narr:'nav',lim:10000,ia:'auto'};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('cfg'))||{})}catch(e){}
 const QUAL=[{g:1400,e:220,dpr:1,min:33},{g:2400,e:420,dpr:1.5,min:0},{g:3800,e:800,dpr:2,min:0},{g:6000,e:1500,dpr:2,min:0}];
 const COR=['#ffffff','#e3f2ff','#a8d4ff','#6aaeff'],ALF=[.5,.7,.88,1];
@@ -1249,6 +1249,19 @@ c.addEventListener('pointerup',e=>{
 c.addEventListener('pointercancel',e=>{ptr.delete(e.pointerId)});
 
 
+
+// ===== Escolha da IA (aparece quando o Worker tem mais de uma chave) =====
+(async()=>{
+  try{
+    const r=await fetch(WK+'provedores');if(!r.ok)return;
+    const d=await r.json(),nomes={gemini:'Gemini',claude:'Claude',openai:'OpenAI'};
+    if(!d.disponiveis||d.disponiveis.length<2)return;
+    const lin=[...document.querySelectorAll('#cfg .lin')].find(l=>l.textContent.includes('Voz do J.A.R.V.I.S'));if(!lin)return;
+    const bts=['auto',...d.disponiveis].map(k=>'<button type="button" data-v="'+k+'">'+(k==='auto'?'Automática':nomes[k]||k)+'</button>').join('');
+    lin.insertAdjacentHTML('beforebegin','<div class="lin"><span>IA do J.A.R.V.I.S</span><div class="seg" data-k="ia">'+bts+'</div></div>');
+    aplicar(false);
+  }catch(e){}
+})();
 
 requestAnimationFrame(draw);
 
