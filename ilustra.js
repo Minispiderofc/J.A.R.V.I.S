@@ -33,7 +33,7 @@ function mostraIlustracao(codigo,titulo){
 }
 async function pedirIlustracao(t){
   try{
-    const r=await fetch(WK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:[{role:'user',parts:[{text:t}]}],modo:'ilustracao'})});
+    const r=await fetch(WK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({historico:[{role:'user',parts:[{text:t}]}],modo:'ilustracao',provedor:cfg.ia})});
     const d=await r.json();if(!r.ok||!d.texto)throw new Error(d.erro||r.status);
     const c=d.texto.replace(/^\s*```[a-z]*\n?/i,'').replace(/```\s*$/,'').trim();
     if(!/<svg|<div|<body|<html/i.test(c))throw new Error('resposta sem ilustração');
